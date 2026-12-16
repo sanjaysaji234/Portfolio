@@ -190,6 +190,20 @@
       .nav-status { display: none; }
       .intern-card { grid-template-columns: 1fr; }
     }
+  
+    /* ── PERFORMANCE: keep video smooth while modal is open ── */
+    body.modal-open::before,
+    body.modal-open::after,
+    body.modal-open .grid-bg { display: none; }
+    body.modal-open .cursor,
+    body.modal-open .cursor-ring { mix-blend-mode: normal; }
+    body.modal-open nav { backdrop-filter: none; }
+    body.modal-open *:not(.modal-overlay):not(.modal):not(.modal *),
+    body.modal-open *::before,
+    body.modal-open *::after { animation-play-state: paused !important; }
+    .modal-overlay { backdrop-filter: none; background: rgba(0,0,0,0.92); }
+    .modal-overlay.open .modal { transform: none; }
+    .modal-video, .game-embed-wrapper iframe { will-change: auto; }
   </style>
 </head>
 <body>
@@ -499,7 +513,9 @@
   const ring = document.getElementById('cursorRing');
   let mx=0, my=0, rx=0, ry=0;
   document.addEventListener('mousemove', e => { mx=e.clientX; my=e.clientY; });
+  window.modalOpen = false;
   (function animCursor() {
+    if (window.modalOpen) { cursor.style.transform = `translate(${mx-6}px,${my-6}px)`; requestAnimationFrame(animCursor); return; }
     cursor.style.transform = `translate(${mx-6}px,${my-6}px)`;
     rx += (mx-rx)*0.12; ry += (my-ry)*0.12;
     ring.style.transform = `translate(${rx-16}px,${ry-16}px)`;
@@ -640,7 +656,7 @@
           </iframe>
         </div>`;
     } else {
-      mediaHTML = `<iframe class="modal-video" src="${p.src}" frameborder="0" allowfullscreen></iframe>`;
+      mediaHTML = `<iframe class="modal-video" src="${p.src}?rel=0&modestbranding=1" frameborder="0" allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; fullscreen" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>`;
     }
 
     document.getElementById('modal-media').innerHTML = mediaHTML;
@@ -650,6 +666,8 @@
     modalLink.href = p.link || '#';
     modalLink.style.display = p.link ? '' : 'none';   // no GitHub link -> hide the button
     document.getElementById('modal-overlay').classList.add('open');
+    document.body.classList.add('modal-open');
+    window.modalOpen = true;
     document.body.style.overflow = 'hidden';
 
     // Scale after the DOM is painted
@@ -659,6 +677,8 @@
   function closeModal() {
     document.getElementById('modal-overlay').classList.remove('open');
     document.getElementById('modal-media').innerHTML = '';
+    document.body.classList.remove('modal-open');
+    window.modalOpen = false;
     document.body.style.overflow = '';
   }
   document.addEventListener('keydown', e => { if(e.key==='Escape') closeModal(); });
